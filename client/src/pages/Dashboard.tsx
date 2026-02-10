@@ -105,7 +105,7 @@ export default function Dashboard() {
                   <span className="font-mono text-foreground">{stats?.totalScans || 0}</span>
                 </div>
                 <div className="h-2 w-full bg-secondary rounded-full overflow-hidden">
-                  <div className="h-full bg-primary w-[75%]" />
+                  <div className="h-full bg-primary transition-all duration-500" style={{ width: `${Math.min((stats?.totalScans || 0) * 10, 100)}%` }} />
                 </div>
               </div>
 
@@ -116,7 +116,7 @@ export default function Dashboard() {
                   <span className="font-mono text-destructive font-bold">{stats?.blockedThreats || 0}</span>
                 </div>
                 <div className="h-2 w-full bg-secondary rounded-full overflow-hidden">
-                  <div className="h-full bg-destructive w-[15%]" />
+                  <div className="h-full bg-destructive transition-all duration-500" style={{ width: `${stats?.totalScans ? ((stats.blockedThreats / stats.totalScans) * 100) : 0}%` }} />
                 </div>
               </div>
 
@@ -127,7 +127,7 @@ export default function Dashboard() {
                   <span className="font-mono text-accent">{stats?.avgRiskScore || 0}%</span>
                 </div>
                 <div className="h-2 w-full bg-secondary rounded-full overflow-hidden">
-                  <div className="h-full bg-accent w-[32%]" />
+                  <div className="h-full bg-accent transition-all duration-500" style={{ width: `${stats?.avgRiskScore || 0}%` }} />
                 </div>
               </div>
 
