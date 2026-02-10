@@ -1,7 +1,7 @@
 import { useScan } from "@/hooks/use-scans";
 import { Layout } from "@/components/Layout";
 import { useRoute } from "wouter";
-import { Loader2, ShieldCheck, ShieldAlert, AlertTriangle, FileText, BarChart3 } from "lucide-react";
+import { Loader2, ShieldCheck, ShieldAlert, AlertTriangle, FileText, BarChart3, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
