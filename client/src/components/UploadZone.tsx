@@ -30,7 +30,12 @@ export function UploadZone() {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({ 
     onDrop,
-    accept: {'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.bmp']},
+    accept: {
+      'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.bmp'],
+      'video/*': ['.mp4', '.mov', '.avi'],
+      'audio/*': ['.mp3', '.wav', '.ogg'],
+      'application/pdf': ['.pdf']
+    },
     maxFiles: 1,
     disabled: isPending
   });
@@ -84,10 +89,10 @@ export function UploadZone() {
               </div>
               <div className="space-y-1">
                 <h3 className="text-xl font-bold font-display tracking-wide">
-                  {isDragActive ? "DROP TO SCAN" : "Drag & Drop Image"}
+                  {isDragActive ? "DROP TO SCAN" : "Drag & Drop File"}
                 </h3>
                 <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                  Supports PNG, JPG, BMP. Max 10MB. 
+                  Supports Images, Videos, Audio, and PDFs. Max 10MB. 
                   <br />Analysis typically takes 2-5 seconds.
                 </p>
               </div>

@@ -1,7 +1,7 @@
 import { useStats, useScans } from "@/hooks/use-scans";
 import { Layout } from "@/components/Layout";
 import { UploadZone } from "@/components/UploadZone";
-import { Shield, ShieldAlert, Activity, FileCheck, ArrowRight, Lock } from "lucide-react";
+import { Shield, ShieldAlert, Activity, FileCheck, ArrowRight, Lock, ImageIcon, FileVideo, FileAudio, FileType } from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,16 @@ export default function Dashboard() {
   const { data: stats } = useStats();
   const { data: recentScans } = useScans();
 
+  const getFileIcon = (type: string, isStego: boolean) => {
+    if (isStego) return <ShieldAlert className="w-5 h-5" />;
+    switch (type) {
+      case "video": return <FileVideo className="w-5 h-5" />;
+      case "audio": return <FileAudio className="w-5 h-5" />;
+      case "pdf": return <FileType className="w-5 h-5" />;
+      default: return <ImageIcon className="w-5 h-5" />;
+    }
+  };
+
   return (
     <Layout>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -18,9 +28,9 @@ export default function Dashboard() {
         {/* Main Section - Upload & Hero */}
         <div className="lg:col-span-2 space-y-8">
           <div className="space-y-2">
-            <h1 className="text-3xl font-bold font-display text-glow">STEGANOGRAPHY DETECTION</h1>
+            <h1 className="text-3xl font-bold font-display text-glow uppercase tracking-tighter">Steganography Guard</h1>
             <p className="text-muted-foreground text-lg">
-              Advanced neural network analysis for hidden data in digital media.
+              Enterprise-grade detection for hidden data in Images, Videos, Audio, and PDFs.
             </p>
           </div>
 
@@ -29,7 +39,7 @@ export default function Dashboard() {
           {/* Recent Activity List */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold flex items-center gap-2">
+              <h2 className="text-xl font-semibold flex items-center gap-2 font-display">
                 <Activity className="w-5 h-5 text-primary" />
                 Live Feed
               </h2>
@@ -57,11 +67,13 @@ export default function Dashboard() {
                       "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
                       scan.verdict === 'stego' ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"
                     )}>
-                      {scan.verdict === 'stego' ? <ShieldAlert className="w-5 h-5" /> : <FileCheck className="w-5 h-5" />}
+                      {getFileIcon(scan.fileType, scan.verdict === 'stego')}
                     </div>
                     <div>
                       <p className="font-medium font-mono truncate max-w-[200px]">{scan.filename}</p>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span className="uppercase font-bold">{scan.fileType}</span>
+                        <span>•</span>
                         <span>{(scan.fileSize / 1024).toFixed(1)} KB</span>
                         <span>•</span>
                         <span>{formatDistanceToNow(new Date(scan.createdAt || new Date()), { addSuffix: true })}</span>
@@ -74,7 +86,7 @@ export default function Dashboard() {
                       "text-sm font-bold font-mono px-2 py-1 rounded inline-block",
                       scan.verdict === 'stego' ? "bg-destructive/20 text-destructive" : "bg-primary/10 text-primary"
                     )}>
-                      {scan.verdict === 'stego' ? 'DETECTED' : 'CLEAN'}
+                      {scan.verdict === 'stego' ? 'STEGO' : 'CLEAN'}
                     </div>
                     {scan.verdict === 'stego' && (
                       <p className="text-xs text-destructive mt-1 font-bold">BLOCKED</p>

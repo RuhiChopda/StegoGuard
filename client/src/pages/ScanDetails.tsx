@@ -1,7 +1,7 @@
 import { useScan } from "@/hooks/use-scans";
 import { Layout } from "@/components/Layout";
 import { useRoute } from "wouter";
-import { Loader2, ShieldCheck, ShieldAlert, AlertTriangle, FileText, BarChart3, Lock } from "lucide-react";
+import { Loader2, ShieldCheck, ShieldAlert, AlertTriangle, FileText, FileVideo, FileAudio, FileType, BarChart3, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
@@ -45,6 +45,64 @@ export default function ScanDetails() {
     { name: 'Safe', value: 100 - scan.riskScore },
   ];
 
+  const renderFilePreview = () => {
+    switch (scan.fileType) {
+      case "image":
+        return (
+          <div className="relative rounded-xl overflow-hidden border border-border bg-black/50 aspect-video flex items-center justify-center">
+            <img 
+              src={scan.fileUrl} 
+              alt="Analyzed file" 
+              className="max-h-full max-w-full object-contain relative z-0" 
+            />
+            {heatmapEnabled && isThreat && (
+              <div className="absolute inset-0 z-10 opacity-60 mix-blend-color-dodge bg-gradient-radial from-red-500/50 via-transparent to-transparent" 
+                   style={{ backgroundSize: '50% 50%', backgroundPosition: 'center' }} />
+            )}
+          </div>
+        );
+      case "video":
+        return (
+          <div className="relative rounded-xl overflow-hidden border border-border bg-black/50 aspect-video flex items-center justify-center">
+            <video 
+              src={scan.fileUrl} 
+              controls 
+              className="max-h-full max-w-full" 
+            />
+          </div>
+        );
+      case "audio":
+        return (
+          <div className="relative rounded-xl overflow-hidden border border-border bg-card p-12 aspect-video flex flex-col items-center justify-center gap-4">
+            <FileAudio className="w-24 h-24 text-primary opacity-20" />
+            <audio 
+              src={scan.fileUrl} 
+              controls 
+              className="w-full max-w-md" 
+            />
+          </div>
+        );
+      case "pdf":
+        return (
+          <div className="relative rounded-xl overflow-hidden border border-border bg-card p-12 aspect-video flex flex-col items-center justify-center gap-4">
+            <FileType className="w-24 h-24 text-primary opacity-20" />
+            <div className="text-center">
+              <p className="font-mono text-sm mb-4">PDF Document Analysis Ready</p>
+              <Button asChild variant="outline">
+                <a href={scan.fileUrl} target="_blank" rel="noopener noreferrer">View Document</a>
+              </Button>
+            </div>
+          </div>
+        );
+      default:
+        return (
+          <div className="relative rounded-xl overflow-hidden border border-border bg-black/50 aspect-video flex items-center justify-center">
+            <FileText className="w-12 h-12 text-muted-foreground" />
+          </div>
+        );
+    }
+  };
+
   return (
     <Layout>
       <div className="space-y-8">
@@ -63,11 +121,11 @@ export default function ScanDetails() {
               {isThreat ? <ShieldAlert className="w-10 h-10" /> : <ShieldCheck className="w-10 h-10" />}
             </div>
             <div>
-              <h1 className="text-3xl font-bold font-display tracking-wider">
-                {isThreat ? "THREAT DETECTED" : "CLEAN FILE"}
+              <h1 className="text-3xl font-bold font-display tracking-wider uppercase">
+                {isThreat ? "STEGO DETECTED" : "CLEAN FILE"}
               </h1>
               <p className="text-lg opacity-80 font-mono">
-                {isThreat ? "Steganography signatures found." : "No hidden data detected."}
+                {isThreat ? "Potential hidden payload detected." : "No anomalies found in data stream."}
               </p>
             </div>
           </div>
@@ -79,41 +137,22 @@ export default function ScanDetails() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Image Analysis Viewer */}
+          {/* Artifact Analysis Viewer */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold font-display">Artifact Analysis</h2>
-              <Button 
-                variant={heatmapEnabled ? "default" : "outline"} 
-                onClick={() => setHeatmapEnabled(!heatmapEnabled)}
-                className="font-mono text-xs"
-              >
-                {heatmapEnabled ? "Hide Heatmap" : "Show Stego Heatmap"}
-              </Button>
+              {scan.fileType === "image" && (
+                <Button 
+                  variant={heatmapEnabled ? "default" : "outline"} 
+                  onClick={() => setHeatmapEnabled(!heatmapEnabled)}
+                  className="font-mono text-xs"
+                >
+                  {heatmapEnabled ? "Hide Heatmap" : "Show Stego Heatmap"}
+                </Button>
+              )}
             </div>
 
-            <div className="relative rounded-xl overflow-hidden border border-border bg-black/50 aspect-video flex items-center justify-center">
-              {/* Actual Image */}
-              <img 
-                src={scan.fileUrl} 
-                alt="Analyzed file" 
-                className="max-h-full max-w-full object-contain relative z-0" 
-              />
-              
-              {/* Simulated Heatmap Overlay */}
-              {heatmapEnabled && isThreat && (
-                <div className="absolute inset-0 z-10 opacity-60 mix-blend-color-dodge bg-gradient-radial from-red-500/50 via-transparent to-transparent" 
-                     style={{ backgroundSize: '50% 50%', backgroundPosition: 'center' }} />
-              )}
-              
-              {/* Grid Overlay */}
-              <div className="absolute inset-0 z-20 pointer-events-none opacity-20" 
-                   style={{ 
-                     backgroundImage: 'linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)',
-                     backgroundSize: '20px 20px'
-                   }} 
-              />
-            </div>
+            {renderFilePreview()}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-card rounded-xl border border-border">
@@ -121,8 +160,8 @@ export default function ScanDetails() {
                  <div className="font-medium truncate" title={scan.filename}>{scan.filename}</div>
               </div>
               <div className="p-4 bg-card rounded-xl border border-border">
-                 <div className="text-xs text-muted-foreground uppercase font-mono mb-1">File Size</div>
-                 <div className="font-medium">{(scan.fileSize / 1024).toFixed(2)} KB</div>
+                 <div className="text-xs text-muted-foreground uppercase font-mono mb-1">File Type</div>
+                 <div className="font-medium uppercase">{scan.fileType}</div>
               </div>
             </div>
           </div>

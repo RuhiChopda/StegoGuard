@@ -110,3 +110,27 @@ export async function registerRoutes(
       res.status(500).json({ message: "Internal analysis error" });
     }
   });
+
+  // === LIST SCANS ===
+  app.get(api.scans.list.path, async (req, res) => {
+    const scans = await storage.getScans();
+    res.json(scans);
+  });
+
+  // === GET SCAN ===
+  app.get(api.scans.get.path, async (req, res) => {
+    const scan = await storage.getScan(Number(req.params.id));
+    if (!scan) {
+      return res.status(404).json({ message: "Scan not found" });
+    }
+    res.json(scan);
+  });
+
+  // === STATS ===
+  app.get(api.scans.stats.path, async (req, res) => {
+    const stats = await storage.getSystemStats();
+    res.json(stats);
+  });
+
+  return httpServer;
+}
