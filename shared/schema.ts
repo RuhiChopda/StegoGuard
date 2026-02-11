@@ -9,6 +9,7 @@ export const scans = pgTable("scans", {
   fileUrl: text("file_url").notNull(),
   fileSize: integer("file_size").notNull(),
   mimeType: text("mime_type").notNull(),
+  fileType: text("file_type").notNull().default("image"), // 'image', 'video', 'audio', 'pdf'
   
   // Analysis Results
   verdict: text("verdict").notNull(), // 'clean', 'stego'
@@ -19,10 +20,14 @@ export const scans = pgTable("scans", {
   // Technical Details
   analysisMethod: text("analysis_method").default("Hybrid-Ensemble"), 
   metadata: jsonb("metadata").$type<{
-    dimensions: string;
-    channels: number;
+    dimensions?: string;
+    channels?: number;
     entropy?: number;
     avgPixelIntensity?: number;
+    duration?: number;
+    pages?: number;
+    bitrate?: number;
+    heatmap?: number[][];
   }>(),
   
   // Prevention
