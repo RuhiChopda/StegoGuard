@@ -20,11 +20,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createScan(scan: InsertScan): Promise<Scan> {
-    const [newScan] = await db.insert(scans).values(scan).returning();
+    const [newScan] = await db.insert(scans).values(scan as any).returning();
     return newScan;
   }
 
   async getSystemStats(): Promise<SystemStats> {
+    // Auto-clean: Remove 'clean' scans older than 24 hours
+    try {
+      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      await db.delete(scans).where(
+        sql`${scans.verdict} = 'clean' AND ${scans.createdAt} < ${twentyFourHoursAgo}`
+      );
+    } catch (err) {
+      console.error("Auto-clean error:", err);
+    }
+
     // Aggregate stats
     const allScans = await db.select().from(scans);
     
