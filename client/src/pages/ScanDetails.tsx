@@ -136,17 +136,17 @@ export default function ScanDetails() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
           {/* Artifact Analysis Viewer */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-xl font-bold font-display">Artifact Analysis</h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {scan.fileType === "image" && (
                   <Button 
                     variant={heatmapEnabled ? "default" : "outline"} 
                     onClick={() => setHeatmapEnabled(!heatmapEnabled)}
-                    className="font-mono text-xs"
+                    className="font-mono text-xs whitespace-nowrap"
                   >
                     {heatmapEnabled ? "Hide Heatmap" : "Show Stego Heatmap"}
                   </Button>
@@ -154,7 +154,7 @@ export default function ScanDetails() {
                 {isThreat && (
                   <Button 
                     variant="outline"
-                    className="font-mono text-xs border-primary/50 text-primary hover:bg-primary/10"
+                    className="font-mono text-xs border-primary/50 text-primary hover:bg-primary/10 whitespace-nowrap"
                     onClick={() => {
                       const link = document.createElement('a');
                       link.href = scan.fileUrl;
