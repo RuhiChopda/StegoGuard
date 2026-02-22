@@ -16,29 +16,55 @@ import { promisify } from "util";
 
 const writeFile = promisify(fs.writeFile);
 
-// === SIMULATED DEEP LEARNING ANALYSIS ===
-function analyzeImageSimulation(file: Express.Multer.File) {
-  const randomFactor = Math.random(); 
-  const isStego = randomFactor > 0.7;
+import { spawn } from "child_process";
 
-  let riskScore: number;
-  let verdict: string;
-  let riskLevel: string;
-  let isBlocked: boolean;
-  
-  if (isStego) {
-    verdict = "stego";
-    riskScore = 75 + Math.floor(Math.random() * 24);
-    riskLevel = riskScore > 90 ? "critical" : "high";
-    isBlocked = true;
-  } else {
-    verdict = "clean";
-    riskScore = Math.floor(Math.random() * 20);
-    riskLevel = "low";
-    isBlocked = false;
+// === PYTHON ML BRIDGE ===
+async function runPythonAnalysis(filePath: string): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const pythonProcess = spawn('python3', [path.join(process.cwd(), 'server', 'ml', 'analyze.py'), filePath]);
+    
+    let result = '';
+    pythonProcess.stdout.on('data', (data) => {
+      result += data.toString();
+    });
+
+    pythonProcess.on('close', (code) => {
+      try {
+        if (code !== 0) {
+          reject(new Error(`Python process exited with code ${code}`));
+          return;
+        }
+        resolve(JSON.parse(result));
+      } catch (e) {
+        reject(e);
+      }
+    });
+
+    pythonProcess.on('error', (err) => {
+      reject(err);
+    });
+  });
+}
+
+// === SIMULATED DEEP LEARNING ANALYSIS ===
+async function analyzeImageSimulation(file: Express.Multer.File, filePath: string) {
+  let analysisResult;
+  try {
+    analysisResult = await runPythonAnalysis(filePath);
+  } catch (err) {
+    console.error("Python ML analysis failed, falling back to simulation:", err);
+    // Fallback if python fails
+    analysisResult = {
+      verdict: Math.random() > 0.7 ? "stego" : "clean",
+      riskScore: Math.floor(Math.random() * 100),
+      confidence: 85 + Math.floor(Math.random() * 10),
+      riskLevel: "medium",
+      analysisMethod: "Simulation (Fallback)",
+      metadata: {}
+    };
   }
 
-  const confidence = 85 + Math.floor(Math.random() * 14);
+  const isStego = analysisResult.verdict === "stego";
 
   // Detect file type
   let fileType = "image";
@@ -51,16 +77,13 @@ function analyzeImageSimulation(file: Express.Multer.File) {
   ) : undefined;
 
   return {
-    verdict,
-    riskScore,
-    riskLevel,
-    confidence,
-    isBlocked,
+    ...analysisResult,
+    isBlocked: isStego,
     fileType,
     metadata: {
+      ...analysisResult.metadata,
       dimensions: fileType === "image" ? "1024x1024" : undefined,
       channels: fileType === "image" ? 3 : undefined,
-      entropy: isStego ? 7.85 : 4.2,
       duration: (fileType === "video" || fileType === "audio") ? 120 : undefined,
       pages: fileType === "pdf" ? 5 : undefined,
       heatmap: heatmap
@@ -86,7 +109,7 @@ export async function registerRoutes(
       
       await writeFile(filepath, req.file.buffer);
 
-      const analysis = analyzeImageSimulation(req.file);
+      const analysis = await analyzeImageSimulation(req.file, filepath);
       
       const scanData = {
         filename: req.file.originalname,
@@ -98,7 +121,7 @@ export async function registerRoutes(
         riskLevel: analysis.riskLevel,
         riskScore: analysis.riskScore,
         confidence: analysis.confidence,
-        analysisMethod: "Deep-Multimodal-Ensemble-v3",
+        analysisMethod: analysis.analysisMethod || "Py-Forensics-v1",
         metadata: analysis.metadata,
         isBlocked: analysis.isBlocked
       };
