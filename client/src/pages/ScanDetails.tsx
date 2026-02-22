@@ -232,8 +232,8 @@ export default function ScanDetails() {
               <h3 className="text-sm font-bold uppercase text-muted-foreground tracking-wider font-mono">Detection Vectors</h3>
               
               <div className="space-y-2">
-                <MetricBar label="Entropy Analysis" value={scan.metadata?.entropy ? (scan.metadata.entropy * 10) : 45} threshold={80} />
-                <MetricBar label="Bit Plane Consistency" value={isThreat ? 32 : 94} threshold={50} inverse />
+                <MetricBar label="Entropy Analysis" value={scan.metadata?.entropy ? (scan.metadata.entropy * 100) : 45} threshold={80} />
+                <MetricBar label="Bit Plane Variance" value={scan.metadata?.bitPlaneVariance ? (scan.metadata.bitPlaneVariance * 100) : 32} threshold={50} inverse />
                 <MetricBar label="Neural Net Confidence" value={scan.confidence} threshold={75} />
               </div>
             </div>

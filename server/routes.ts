@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
@@ -9,6 +9,10 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
 });
+
+interface MulterRequest extends Request {
+  file?: Express.Multer.File;
+}
 
 import fs from "fs";
 import path from "path";
@@ -97,7 +101,7 @@ export async function registerRoutes(
 ): Promise<Server> {
 
   // === UPLOAD & ANALYSIS ENDPOINT ===
-  app.post(api.scans.upload.path, upload.single('file'), async (req, res) => {
+  app.post(api.scans.upload.path, upload.single('file'), async (req: MulterRequest, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
