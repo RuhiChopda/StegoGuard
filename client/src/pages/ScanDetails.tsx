@@ -249,6 +249,23 @@ export default function ScanDetails() {
                  </div>
                </div>
             )}
+
+            <div className="bg-secondary/20 border border-secondary/50 p-4 rounded-xl space-y-3">
+              <div className="flex items-center gap-2 text-primary">
+                <ShieldAlert className="w-5 h-5" />
+                <h3 className="font-bold uppercase tracking-wider font-mono text-sm">Verdict vs Risk Score</h3>
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  <span className="text-primary font-bold">Verdict:</span> This is the final classification. 
+                  <span className="text-destructive font-bold ml-1">STEGO</span> means the system is confident a hidden payload exists. 
+                  <span className="text-green-500 font-bold ml-1">CLEAN</span> means no steganography was detected.
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  <span className="text-primary font-bold">Risk Score:</span> This is the <span className="italic">probability</span> (0-100) that the file contains a threat. A score of 69 means there is a 69% chance the file is malicious based on technical anomalies.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
