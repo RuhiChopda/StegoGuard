@@ -175,14 +175,14 @@ export default function Dashboard() {
              <div className="relative z-10">
                <div className="flex items-center gap-2 mb-2">
                  <Lock className="w-5 h-5 text-primary" />
-                 <span className="font-bold text-primary font-display">ACTIVE PROTECTION</span>
+                 <span className="font-bold text-primary font-display">REAL-TIME ENGINE ACTIVE</span>
                </div>
                <p className="text-sm text-muted-foreground">
-                 Real-time steganography analysis engine is online and monitoring uploads.
+                 Continuous monitoring active. Analysis runs instantly upon upload with zero-delay dashboard updates.
                </p>
                <div className="mt-4 flex items-center gap-2 text-xs font-mono text-primary/70">
                  <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
-                 Engine v2.4.0 (Hybrid-Ensemble)
+                 Processing Cluster: US-EAST-NODE
                </div>
              </div>
           </div>
