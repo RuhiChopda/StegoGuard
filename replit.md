@@ -82,7 +82,13 @@ Preferred communication style: Simple, everyday language.
 - **Development**: Vite dev server with HMR proxied through Express, uses `server/vite.ts`
 - **Production**: Client built to `dist/public`, server bundled to `dist/index.cjs` via esbuild, static files served by Express from `dist/public`
 
-## External Dependencies
+## Unique Value Proposition (Differentiation)
+Compared to standard steganography tools (like StegHide or online decoders), StegoGuard offers:
+- **Multi-Format Support**: Single interface for images, audio, video, and PDF analysis.
+- **Real-Time Forensic Metrics**: Provides raw entropy and bit-plane variance data, not just a pass/fail.
+- **Auto-Sanitization**: A "one-click" workflow to strip hidden payloads while preserving file integrity.
+- **Privacy-Centric Compliance**: Automatically purges "Clean" history after 24 hours to minimize data footprint.
+- **Cyber-Security Dashboard**: Aggregated stats and live threat feeds for enterprise-level monitoring.
 
 ### Required Services
 - **PostgreSQL Database**: Required. Connection string provided via `DATABASE_URL` environment variable. Used with `connect-pg-simple` for potential session storage and Drizzle ORM for data access.

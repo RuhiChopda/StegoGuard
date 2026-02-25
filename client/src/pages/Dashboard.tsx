@@ -36,6 +36,26 @@ export default function Dashboard() {
 
           <UploadZone />
 
+          {/* Unique Selling Points */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 bg-secondary/10 border border-secondary/30 rounded-xl space-y-1">
+              <div className="text-xs font-mono text-primary uppercase">Real-Time Forensics</div>
+              <div className="text-sm font-medium">Live bit-plane & entropy analysis.</div>
+            </div>
+            <div className="p-4 bg-secondary/10 border border-secondary/30 rounded-xl space-y-1">
+              <div className="text-xs font-mono text-primary uppercase">Multi-Format</div>
+              <div className="text-sm font-medium">Images, Video, Audio, and PDFs.</div>
+            </div>
+            <div className="p-4 bg-secondary/10 border border-secondary/30 rounded-xl space-y-1">
+              <div className="text-xs font-mono text-primary uppercase">Auto-Sanitize</div>
+              <div className="text-sm font-medium">Instant removal of hidden payloads.</div>
+            </div>
+            <div className="p-4 bg-secondary/10 border border-secondary/30 rounded-xl space-y-1">
+              <div className="text-xs font-mono text-primary uppercase">Privacy First</div>
+              <div className="text-sm font-medium">Auto-deletion of clean history.</div>
+            </div>
+          </div>
+
           {/* Recent Activity List */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
