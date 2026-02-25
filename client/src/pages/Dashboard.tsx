@@ -27,32 +27,59 @@ export default function Dashboard() {
         
         {/* Main Section - Upload & Hero */}
         <div className="lg:col-span-2 space-y-8">
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold font-display text-glow uppercase tracking-tighter">Steganography Guard</h1>
-            <p className="text-muted-foreground text-lg">
-              Enterprise-grade detection for hidden data in Images, Videos, Audio, and PDFs.
-            </p>
+          <div className="space-y-4 relative">
+            <div className="absolute -left-4 top-0 bottom-0 w-1 bg-primary/20 rounded-full" />
+            <div className="space-y-1">
+              <h1 className="text-4xl md:text-5xl font-black font-display text-glow uppercase tracking-tighter leading-none">
+                Stegano<span className="text-primary">Guard</span>
+              </h1>
+              <p className="text-muted-foreground text-lg font-medium max-w-xl">
+                Next-gen forensic analysis platform for detecting hidden payloads in digital media.
+              </p>
+            </div>
           </div>
 
-          <UploadZone />
+          <div className="p-1 bg-gradient-to-br from-primary/20 via-border to-transparent rounded-2xl shadow-2xl">
+            <UploadZone />
+          </div>
 
           {/* Unique Selling Points */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 bg-secondary/10 border border-secondary/30 rounded-xl space-y-1">
-              <div className="text-xs font-mono text-primary uppercase">Real-Time Forensics</div>
-              <div className="text-sm font-medium">Live bit-plane & entropy analysis.</div>
+            <div className="p-4 bg-card/40 backdrop-blur-sm border border-border/50 rounded-xl space-y-2 group hover:border-primary/50 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Activity className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <div className="text-xs font-mono text-primary uppercase font-bold">Real-Time Forensics</div>
+                <div className="text-xs text-muted-foreground leading-tight">Live bit-plane & entropy analysis.</div>
+              </div>
             </div>
-            <div className="p-4 bg-secondary/10 border border-secondary/30 rounded-xl space-y-1">
-              <div className="text-xs font-mono text-primary uppercase">Multi-Format</div>
-              <div className="text-sm font-medium">Images, Video, Audio, and PDFs.</div>
+            <div className="p-4 bg-card/40 backdrop-blur-sm border border-border/50 rounded-xl space-y-2 group hover:border-primary/50 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                <ImageIcon className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <div className="text-xs font-mono text-primary uppercase font-bold">Multi-Format</div>
+                <div className="text-xs text-muted-foreground leading-tight">Images, Video, Audio, and PDFs.</div>
+              </div>
             </div>
-            <div className="p-4 bg-secondary/10 border border-secondary/30 rounded-xl space-y-1">
-              <div className="text-xs font-mono text-primary uppercase">Auto-Sanitize</div>
-              <div className="text-sm font-medium">Instant removal of hidden payloads.</div>
+            <div className="p-4 bg-card/40 backdrop-blur-sm border border-border/50 rounded-xl space-y-2 group hover:border-primary/50 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Shield className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <div className="text-xs font-mono text-primary uppercase font-bold">Auto-Sanitize</div>
+                <div className="text-xs text-muted-foreground leading-tight">Instant removal of hidden payloads.</div>
+              </div>
             </div>
-            <div className="p-4 bg-secondary/10 border border-secondary/30 rounded-xl space-y-1">
-              <div className="text-xs font-mono text-primary uppercase">Privacy First</div>
-              <div className="text-sm font-medium">Auto-deletion of clean history.</div>
+            <div className="p-4 bg-card/40 backdrop-blur-sm border border-border/50 rounded-xl space-y-2 group hover:border-primary/50 transition-colors">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Lock className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <div className="text-xs font-mono text-primary uppercase font-bold">Privacy First</div>
+                <div className="text-xs text-muted-foreground leading-tight">Auto-deletion of clean history.</div>
+              </div>
             </div>
           </div>
 

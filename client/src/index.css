@@ -6,39 +6,39 @@
 
 :root {
   /* Dark Mode Only Theme - Cyber Security Aesthetic */
-  --background: 222 47% 11%;
+  --background: 230 25% 4%;
   --foreground: 210 40% 98%;
 
-  --card: 222 47% 13%;
+  --card: 230 25% 6%;
   --card-foreground: 210 40% 98%;
 
-  --popover: 222 47% 11%;
+  --popover: 230 25% 6%;
   --popover-foreground: 210 40% 98%;
 
   /* Cyber Green Primary */
-  --primary: 142 70% 50%;
-  --primary-foreground: 144 100% 11%;
+  --primary: 160 84% 45%;
+  --primary-foreground: 160 84% 5%;
 
   /* Muted / Secondary */
-  --secondary: 217 33% 17%;
+  --secondary: 230 20% 12%;
   --secondary-foreground: 210 40% 98%;
 
-  --muted: 217 33% 17%;
+  --muted: 230 20% 12%;
   --muted-foreground: 215 20% 65%;
 
-  /* Accent - Neon Blue/Purple for tech feel */
-  --accent: 262 80% 50%;
-  --accent-foreground: 210 40% 98%;
+  /* Accent - Neon Blue */
+  --accent: 190 90% 50%;
+  --accent-foreground: 190 90% 5%;
 
   /* Destructive - Warning Red */
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
 
-  --border: 217 33% 20%;
-  --input: 217 33% 17%;
-  --ring: 142 70% 50%;
+  --border: 230 20% 15%;
+  --input: 230 20% 15%;
+  --ring: 160 84% 45%;
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
   
   --font-sans: 'Inter', sans-serif;
   --font-mono: 'Space Mono', monospace;
@@ -49,9 +49,8 @@
   body {
     @apply bg-background text-foreground antialiased font-sans selection:bg-primary/30 selection:text-primary;
     background-image: 
-      linear-gradient(to right, rgba(20, 184, 166, 0.03) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(20, 184, 166, 0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
+      radial-gradient(hsl(var(--primary) / 0.05) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
   
   h1, h2, h3, h4, h5, h6 {

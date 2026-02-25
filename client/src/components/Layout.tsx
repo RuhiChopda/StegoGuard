@@ -12,9 +12,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="min-h-screen flex bg-background text-foreground">
+    <div className="min-h-screen flex bg-background text-foreground bg-grid-pattern">
       {/* Sidebar */}
-      <aside className="w-64 border-r border-border bg-card/30 backdrop-blur-sm fixed h-full z-10 hidden md:flex flex-col">
+      <aside className="w-64 border-r border-border bg-card/50 backdrop-blur-xl fixed h-full z-10 hidden md:flex flex-col shadow-2xl">
         <div className="p-6 border-b border-border/50">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary/20 rounded-lg border border-primary/30">
