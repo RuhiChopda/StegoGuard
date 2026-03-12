@@ -114,20 +114,25 @@ export async function registerRoutes(
       await writeFile(filepath, req.file.buffer);
 
       const analysis = await analyzeImageSimulation(req.file, filepath);
-      
+
+      // Apply user-configured threshold from settings (passed as query param)
+      const threshold = parseInt(req.query?.threshold as string || "55", 10);
+      const effectiveVerdict = analysis.riskScore > threshold ? "stego" : "clean";
+      const isBlocked = effectiveVerdict === "stego";
+
       const scanData = {
         filename: req.file.originalname,
         fileUrl: `/uploads/${filename}`,
         fileSize: req.file.size,
         mimeType: req.file.mimetype,
         fileType: analysis.fileType,
-        verdict: analysis.verdict,
-        riskLevel: analysis.riskLevel,
+        verdict: effectiveVerdict,
+        riskLevel: analysis.riskScore > 80 ? "critical" : analysis.riskScore > 60 ? "high" : analysis.riskScore > 35 ? "medium" : "low",
         riskScore: analysis.riskScore,
         confidence: analysis.confidence,
-        analysisMethod: analysis.analysisMethod || "Py-Forensics-v1",
+        analysisMethod: analysis.analysisMethod || "Py-LSB-Forensics-v2",
         metadata: analysis.metadata,
-        isBlocked: analysis.isBlocked
+        isBlocked
       };
 
       const newScan = await storage.createScan(scanData);
@@ -157,6 +162,102 @@ export async function registerRoutes(
   app.get(api.scans.stats.path, async (req, res) => {
     const stats = await storage.getSystemStats();
     res.json(stats);
+  });
+
+  // === HEATMAP ===
+  app.get('/api/scans/:id/heatmap', async (req, res) => {
+    try {
+      const scan = await storage.getScan(Number(req.params.id));
+      if (!scan) return res.status(404).json({ message: "Scan not found" });
+      if (scan.fileType !== 'image') return res.status(400).json({ message: "Heatmap only available for images" });
+
+      const uploadDir = path.join(process.cwd(), "client", "public", "uploads");
+      const originalFilename = path.basename(scan.fileUrl);
+      const originalPath = path.join(uploadDir, originalFilename);
+
+      if (!fs.existsSync(originalPath)) return res.status(404).json({ message: "File not found on disk" });
+
+      const heatmapResult = await new Promise<any>((resolve, reject) => {
+        const proc = spawn('python3', [path.join(process.cwd(), 'server', 'ml', 'heatmap.py'), originalPath]);
+        let output = '';
+        let errOutput = '';
+        proc.stdout.on('data', (d) => output += d.toString());
+        proc.stderr.on('data', (d) => errOutput += d.toString());
+        proc.on('close', (code) => {
+          if (code !== 0) reject(new Error(errOutput || `Exited ${code}`));
+          else { try { resolve(JSON.parse(output)); } catch(e) { reject(e); } }
+        });
+        proc.on('error', reject);
+      });
+
+      res.json(heatmapResult);
+    } catch (err) {
+      console.error("Heatmap error:", err);
+      res.status(500).json({ message: "Heatmap generation failed" });
+    }
+  });
+
+  // === SANITIZE & DOWNLOAD ===
+  app.get('/api/scans/:id/sanitize', async (req, res) => {
+    try {
+      const scan = await storage.getScan(Number(req.params.id));
+      if (!scan) return res.status(404).json({ message: "Scan not found" });
+
+      // Only images can be sanitized with our Python script
+      if (scan.fileType !== 'image') {
+        return res.status(400).json({ message: "Only image files can be sanitized" });
+      }
+
+      const uploadDir = path.join(process.cwd(), "client", "public", "uploads");
+      const originalFilename = path.basename(scan.fileUrl);
+      const originalPath = path.join(uploadDir, originalFilename);
+      const sanitizedFilename = `SANITIZED_${Date.now()}_${path.parse(originalFilename).name}.png`;
+      const sanitizedPath = path.join(uploadDir, sanitizedFilename);
+
+      if (!fs.existsSync(originalPath)) {
+        return res.status(404).json({ message: "Original file not found on disk" });
+      }
+
+      // Run Python sanitize script
+      const sanitizeResult = await new Promise<any>((resolve, reject) => {
+        const proc = spawn('python3', [
+          path.join(process.cwd(), 'server', 'ml', 'sanitize.py'),
+          originalPath,
+          sanitizedPath
+        ]);
+        let output = '';
+        let errOutput = '';
+        proc.stdout.on('data', (d) => output += d.toString());
+        proc.stderr.on('data', (d) => errOutput += d.toString());
+        proc.on('close', (code) => {
+          if (code !== 0) reject(new Error(errOutput || `Exited with code ${code}`));
+          else {
+            try { resolve(JSON.parse(output)); }
+            catch(e) { reject(e); }
+          }
+        });
+        proc.on('error', reject);
+      });
+
+      if (!sanitizeResult.success) {
+        return res.status(500).json({ message: sanitizeResult.error || "Sanitization failed" });
+      }
+
+      // Stream the sanitized file as a download
+      res.setHeader('Content-Disposition', `attachment; filename="SANITIZED_${path.parse(scan.filename).name}.png"`);
+      res.setHeader('Content-Type', 'image/png');
+      const fileStream = fs.createReadStream(sanitizedPath);
+      fileStream.pipe(res);
+
+      // Clean up the temp sanitized file after sending
+      fileStream.on('end', () => {
+        fs.unlink(sanitizedPath, () => {});
+      });
+
+    } catch (err) {
+      console.error("Sanitize error:", err);
+      res.status(500).json({ message: "Sanitization failed" });
+    }
   });
 
   return httpServer;

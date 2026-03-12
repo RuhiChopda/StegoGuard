@@ -1,18 +1,75 @@
 import { useScan } from "@/hooks/use-scans";
 import { Layout } from "@/components/Layout";
 import { useRoute } from "wouter";
-import { Loader2, ShieldCheck, ShieldAlert, AlertTriangle, FileText, FileVideo, FileAudio, FileType, BarChart3, Lock } from "lucide-react";
+import { Loader2, ShieldCheck, ShieldAlert, AlertTriangle, FileText, FileVideo, FileAudio, FileType, Lock, Download, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 export default function ScanDetails() {
   const [match, params] = useRoute("/scans/:id");
   const id = parseInt(params?.id || "0");
   const { data: scan, isLoading, error } = useScan(id);
   const [heatmapEnabled, setHeatmapEnabled] = useState(false);
+  const [sanitizing, setSanitizing] = useState(false);
+  const [sanitized, setSanitized] = useState(false);
+  const [heatmapData, setHeatmapData] = useState<string | null>(null);
+  const [loadingHeatmap, setLoadingHeatmap] = useState(false);
+  const { toast } = useToast();
+
+  const handleToggleHeatmap = async () => {
+    if (heatmapEnabled) {
+      setHeatmapEnabled(false);
+      return;
+    }
+    if (heatmapData) {
+      setHeatmapEnabled(true);
+      return;
+    }
+    setLoadingHeatmap(true);
+    try {
+      const res = await fetch(`/api/scans/${id}/heatmap`);
+      if (!res.ok) throw new Error("Heatmap generation failed");
+      const data = await res.json();
+      setHeatmapData(`data:image/png;base64,${data.heatmapBase64}`);
+      setHeatmapEnabled(true);
+      toast({ title: "Heatmap Generated", description: `${data.hotspotCount} suspicious regions detected across ${data.gridSize}x${data.gridSize} grid.` });
+    } catch (err: any) {
+      toast({ title: "Heatmap Failed", description: err.message, variant: "destructive" });
+    } finally {
+      setLoadingHeatmap(false);
+    }
+  };
+
+  const handleSanitize = async () => {
+    if (!scan) return;
+    setSanitizing(true);
+    try {
+      const res = await fetch(`/api/scans/${scan.id}/sanitize`);
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Sanitization failed");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `SANITIZED_${scan.filename.replace(/\.[^/.]+$/, '')}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setSanitized(true);
+      toast({ title: "File Sanitized", description: "EXIF metadata stripped and LSB payload zeroed. Clean file downloaded." });
+    } catch (err: any) {
+      toast({ title: "Sanitization Failed", description: err.message, variant: "destructive" });
+    } finally {
+      setSanitizing(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -53,11 +110,19 @@ export default function ScanDetails() {
             <img 
               src={scan.fileUrl} 
               alt="Analyzed file" 
-              className="max-h-full max-w-full object-contain relative z-0" 
+              className="max-h-full max-w-full object-contain relative z-0 w-full h-full" 
             />
-            {heatmapEnabled && isThreat && (
-              <div className="absolute inset-0 z-10 opacity-60 mix-blend-color-dodge bg-gradient-radial from-red-500/50 via-transparent to-transparent" 
-                   style={{ backgroundSize: '50% 50%', backgroundPosition: 'center' }} />
+            {heatmapEnabled && heatmapData && (
+              <img
+                src={heatmapData}
+                alt="Stego heatmap overlay"
+                className="absolute inset-0 w-full h-full object-cover z-10 mix-blend-multiply opacity-80"
+              />
+            )}
+            {heatmapEnabled && heatmapData && (
+              <div className="absolute bottom-2 right-2 z-20 bg-black/70 text-xs font-mono px-2 py-1 rounded text-red-400 border border-red-500/30">
+                LSB ANOMALY MAP
+              </div>
             )}
           </div>
         );
@@ -145,26 +210,36 @@ export default function ScanDetails() {
                 {scan.fileType === "image" && (
                   <Button 
                     variant={heatmapEnabled ? "default" : "outline"} 
-                    onClick={() => setHeatmapEnabled(!heatmapEnabled)}
+                    onClick={handleToggleHeatmap}
+                    disabled={loadingHeatmap}
                     className="font-mono text-xs whitespace-nowrap"
+                    data-testid="button-heatmap"
                   >
-                    {heatmapEnabled ? "Hide Heatmap" : "Show Stego Heatmap"}
+                    {loadingHeatmap ? (
+                      <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Analyzing...</>
+                    ) : heatmapEnabled ? "Hide Heatmap" : "Show LSB Heatmap"}
                   </Button>
                 )}
-                {isThreat && (
+                {isThreat && scan.fileType === 'image' && (
                   <Button 
                     variant="outline"
-                    className="font-mono text-xs border-primary/50 text-primary hover:bg-primary/10 whitespace-nowrap"
-                    onClick={() => {
-                      const link = document.createElement('a');
-                      link.href = scan.fileUrl;
-                      link.download = `CLEANED_${scan.filename}`;
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
-                    }}
+                    className={cn(
+                      "font-mono text-xs whitespace-nowrap transition-all",
+                      sanitized 
+                        ? "border-green-500/50 text-green-400 hover:bg-green-500/10"
+                        : "border-primary/50 text-primary hover:bg-primary/10"
+                    )}
+                    onClick={handleSanitize}
+                    disabled={sanitizing}
+                    data-testid="button-sanitize"
                   >
-                    Sanitize & Download
+                    {sanitizing ? (
+                      <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Sanitizing...</>
+                    ) : sanitized ? (
+                      <><CheckCircle2 className="w-3 h-3 mr-1" /> Sanitized</>
+                    ) : (
+                      <><Download className="w-3 h-3 mr-1" /> Sanitize & Download</>
+                    )}
                   </Button>
                 )}
               </div>
@@ -172,15 +247,33 @@ export default function ScanDetails() {
 
             {renderFilePreview()}
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-card rounded-xl border border-border">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 bg-card rounded-xl border border-border">
                  <div className="text-xs text-muted-foreground uppercase font-mono mb-1">Filename</div>
-                 <div className="font-medium truncate" title={scan.filename}>{scan.filename}</div>
+                 <div className="font-medium text-sm truncate" title={scan.filename}>{scan.filename}</div>
               </div>
-              <div className="p-4 bg-card rounded-xl border border-border">
+              <div className="p-3 bg-card rounded-xl border border-border">
                  <div className="text-xs text-muted-foreground uppercase font-mono mb-1">File Type</div>
-                 <div className="font-medium uppercase">{scan.fileType}</div>
+                 <div className="font-medium uppercase text-sm">{scan.fileType}</div>
               </div>
+              {scan.metadata?.imageDimensions && (
+                <div className="p-3 bg-card rounded-xl border border-border">
+                  <div className="text-xs text-muted-foreground uppercase font-mono mb-1">Dimensions</div>
+                  <div className="font-medium text-sm font-mono">{scan.metadata.imageDimensions}</div>
+                </div>
+              )}
+              <div className="p-3 bg-card rounded-xl border border-border">
+                 <div className="text-xs text-muted-foreground uppercase font-mono mb-1">File Size</div>
+                 <div className="font-medium text-sm font-mono">{(scan.fileSize / 1024).toFixed(1)} KB</div>
+              </div>
+              {scan.metadata?.hasExif !== undefined && (
+                <div className="p-3 bg-card rounded-xl border border-border col-span-2">
+                  <div className="text-xs text-muted-foreground uppercase font-mono mb-1">EXIF Metadata</div>
+                  <div className={cn("font-bold text-sm font-mono", scan.metadata.hasExif ? "text-destructive" : "text-primary")}>
+                    {scan.metadata.hasExif ? "PRESENT (risk factor)" : "None detected"}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -232,9 +325,10 @@ export default function ScanDetails() {
               <h3 className="text-sm font-bold uppercase text-muted-foreground tracking-wider font-mono">Detection Vectors</h3>
               
               <div className="space-y-2">
-                <MetricBar label="Entropy Analysis" value={scan.metadata?.entropy ? (scan.metadata.entropy * 100) : 45} threshold={80} />
-                <MetricBar label="Bit Plane Variance" value={scan.metadata?.bitPlaneVariance ? (scan.metadata.bitPlaneVariance * 100) : 32} threshold={50} inverse />
-                <MetricBar label="Neural Net Confidence" value={scan.confidence} threshold={75} />
+                <MetricBar label="File Entropy" value={scan.metadata?.entropy ? (scan.metadata.entropy * 100) : 45} threshold={90} />
+                <MetricBar label="LSB Suspicion" value={scan.metadata?.lsbSuspicion ? (scan.metadata.lsbSuspicion * 100) : 20} threshold={55} />
+                <MetricBar label="Bit Plane Variance" value={scan.metadata?.bitPlaneVariance ? (scan.metadata.bitPlaneVariance * 100) : 32} threshold={40} />
+                <MetricBar label="Model Confidence" value={scan.confidence} threshold={75} />
               </div>
             </div>
 

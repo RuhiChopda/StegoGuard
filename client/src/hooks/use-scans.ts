@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
+import { loadSettings } from "@/pages/Settings";
 
 export function useScans() {
   return useQuery({
@@ -45,10 +46,12 @@ export function useUploadScan() {
 
   return useMutation({
     mutationFn: async (file: File) => {
+      const settings = loadSettings();
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await fetch(api.scans.upload.path, {
+      const url = `${api.scans.upload.path}?threshold=${settings.riskThreshold}`;
+      const res = await fetch(url, {
         method: api.scans.upload.method,
         body: formData,
         credentials: "include",
