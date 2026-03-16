@@ -256,10 +256,10 @@ export default function ScanDetails() {
                  <div className="text-xs text-muted-foreground uppercase font-mono mb-1">File Type</div>
                  <div className="font-medium uppercase text-sm">{scan.fileType}</div>
               </div>
-              {scan.metadata?.imageDimensions && (
+              {(scan.metadata?.dimensions || scan.metadata?.imageDimensions) && (
                 <div className="p-3 bg-card rounded-xl border border-border">
                   <div className="text-xs text-muted-foreground uppercase font-mono mb-1">Dimensions</div>
-                  <div className="font-medium text-sm font-mono">{scan.metadata.imageDimensions}</div>
+                  <div className="font-medium text-sm font-mono">{scan.metadata.dimensions ?? scan.metadata.imageDimensions}</div>
                 </div>
               )}
               <div className="p-3 bg-card rounded-xl border border-border">
@@ -322,14 +322,45 @@ export default function ScanDetails() {
 
             {/* Analysis Details */}
             <div className="space-y-3">
-              <h3 className="text-sm font-bold uppercase text-muted-foreground tracking-wider font-mono">Detection Vectors</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold uppercase text-muted-foreground tracking-wider font-mono">Detection Vectors</h3>
+                <span className="text-xs font-mono text-muted-foreground/60">{scan.analysisMethod}</span>
+              </div>
               
               <div className="space-y-2">
-                <MetricBar label="File Entropy" value={scan.metadata?.entropy ? (scan.metadata.entropy * 100) : 45} threshold={90} />
-                <MetricBar label="LSB Suspicion" value={scan.metadata?.lsbSuspicion ? (scan.metadata.lsbSuspicion * 100) : 20} threshold={55} />
-                <MetricBar label="Bit Plane Variance" value={scan.metadata?.bitPlaneVariance ? (scan.metadata.bitPlaneVariance * 100) : 32} threshold={40} />
+                {scan.metadata?.blockSuspicion !== undefined ? (
+                  <>
+                    <MetricBar label="Block-Level LSB Uniformity" value={scan.metadata.blockSuspicion * 100} threshold={50} tooltip="Measures the fraction of 32×32 pixel blocks whose LSB distribution has converged toward 50/50 (the signature of embedded data)" />
+                    <MetricBar label="LSB Fraction Suspicion" value={scan.metadata.lsbSuspicion * 100} threshold={50} tooltip="How close the image's overall LSB-1 fraction is to 0.5. Natural images deviate significantly; stego images converge." />
+                    <MetricBar label="Inter-Channel Correlation" value={scan.metadata.correlationSuspicion * 100} threshold={50} tooltip="Natural images have correlated RGB LSBs. Independent embedding breaks this correlation." />
+                  </>
+                ) : (
+                  <>
+                    <MetricBar label="File Entropy" value={scan.metadata?.entropy ? (scan.metadata.entropy * 100) : 45} threshold={90} />
+                    <MetricBar label="LSB Suspicion" value={scan.metadata?.lsbSuspicion ? (scan.metadata.lsbSuspicion * 100) : 20} threshold={55} />
+                    <MetricBar label="Bit Plane Variance" value={scan.metadata?.bitPlaneVariance ? Math.min(scan.metadata.bitPlaneVariance * 1000, 100) : 32} threshold={40} />
+                  </>
+                )}
                 <MetricBar label="Model Confidence" value={scan.confidence} threshold={75} />
               </div>
+
+              {scan.metadata?.lsbFractionR !== undefined && (
+                <div className="grid grid-cols-3 gap-2 pt-2">
+                  {(['R','G','B'] as const).map((ch, i) => {
+                    const frac = [scan.metadata.lsbFractionR, scan.metadata.lsbFractionG, scan.metadata.lsbFractionB][i];
+                    const nat = Math.abs((frac ?? 0.5) - 0.5);
+                    return (
+                      <div key={ch} className="bg-secondary/30 rounded-lg p-2 text-center">
+                        <div className="text-xs text-muted-foreground font-mono mb-1">LSB {ch}</div>
+                        <div className={cn("text-sm font-bold font-mono", nat < 0.05 ? "text-destructive" : nat < 0.12 ? "text-yellow-400" : "text-primary")}>
+                          {((frac ?? 0.5) * 100).toFixed(1)}%
+                        </div>
+                        <div className="text-xs text-muted-foreground">1-bits</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {isThreat && (
@@ -367,21 +398,20 @@ export default function ScanDetails() {
   );
 }
 
-function MetricBar({ label, value, threshold, inverse = false }: { label: string, value: number, threshold: number, inverse?: boolean }) {
+function MetricBar({ label, value, threshold, inverse = false, tooltip }: { label: string, value: number, threshold: number, inverse?: boolean, tooltip?: string }) {
   const isGood = inverse ? value >= threshold : value < threshold;
-  // For stego, high entropy is bad (usually). High consistency is good.
-  // This logic is simplified for UI demo purposes.
-  
   return (
-    <div className="group">
+    <div className="group" title={tooltip}>
       <div className="flex justify-between text-sm mb-1">
-        <span className="text-muted-foreground group-hover:text-foreground transition-colors">{label}</span>
+        <span className="text-muted-foreground group-hover:text-foreground transition-colors cursor-default">{label}</span>
         <span className="font-mono font-bold">{value.toFixed(1)}%</span>
       </div>
       <div className="h-2 bg-secondary rounded-full overflow-hidden">
-        <div 
-          className={cn("h-full transition-all duration-500", isGood ? "bg-primary" : "bg-destructive")} 
-          style={{ width: `${Math.min(value, 100)}%` }} 
+        <motion.div
+          className={cn("h-full", isGood ? "bg-primary" : "bg-destructive")}
+          initial={{ width: 0 }}
+          animate={{ width: `${Math.min(value, 100)}%` }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
         />
       </div>
     </div>
