@@ -164,6 +164,16 @@ export async function registerRoutes(
     res.json(stats);
   });
 
+  // === CLEAR ALL SCANS ===
+  app.delete('/api/scans', async (req, res) => {
+    try {
+      const count = await storage.deleteAllScans();
+      res.json({ success: true, deleted: count });
+    } catch (err: any) {
+      res.status(500).json({ message: err.message || "Failed to clear history" });
+    }
+  });
+
   // === HEATMAP ===
   app.get('/api/scans/:id/heatmap', async (req, res) => {
     try {

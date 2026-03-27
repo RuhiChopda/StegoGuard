@@ -2,12 +2,15 @@ import { useScans } from "@/hooks/use-scans";
 import { Layout } from "@/components/Layout";
 import { Link } from "wouter";
 import { format, formatDistanceToNow } from "date-fns";
-import { ShieldAlert, FileCheck, Search, ImageIcon, FileVideo, FileAudio, FileType, ArrowRight, Filter, Loader2 } from "lucide-react";
+import { ShieldAlert, FileCheck, Search, ImageIcon, FileVideo, FileAudio, FileType, ArrowRight, Filter, Loader2, Trash2, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 const FILE_TYPE_ICONS: Record<string, any> = {
   image: ImageIcon,
@@ -21,6 +24,21 @@ export default function History() {
   const [search, setSearch] = useState("");
   const [verdictFilter, setVerdictFilter] = useState<'all' | 'clean' | 'stego'>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | 'image' | 'video' | 'audio' | 'pdf'>('all');
+  const [confirmClear, setConfirmClear] = useState(false);
+  const { toast } = useToast();
+
+  const clearMutation = useMutation({
+    mutationFn: () => apiRequest("DELETE", "/api/scans"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/scans"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      setConfirmClear(false);
+      toast({ title: "History Cleared", description: "All scan records have been permanently deleted." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Failed to clear", description: err.message, variant: "destructive" });
+    }
+  });
 
   const filteredScans = useMemo(() => {
     return scans?.filter(scan => {
@@ -47,11 +65,50 @@ export default function History() {
               {scans?.length ?? 0} total records &mdash; {filteredScans.length} shown
             </p>
           </div>
-          <Link href="/">
-            <Button className="bg-primary text-primary-foreground hover:bg-primary/90 font-mono text-sm" data-testid="link-new-scan">
-              + New Scan
-            </Button>
-          </Link>
+          <div className="flex gap-2">
+            {(scans?.length ?? 0) > 0 && !confirmClear && (
+              <Button
+                variant="outline"
+                className="font-mono text-sm border-destructive/40 text-destructive hover:bg-destructive/10"
+                onClick={() => setConfirmClear(true)}
+                data-testid="button-clear-history"
+              >
+                <Trash2 className="w-4 h-4 mr-1" />
+                Clear All
+              </Button>
+            )}
+            {confirmClear && (
+              <motion.div
+                className="flex items-center gap-2 bg-destructive/10 border border-destructive/40 rounded-lg px-3 py-1.5"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+              >
+                <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
+                <span className="text-xs font-mono text-destructive">Delete all {scans?.length} records?</span>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  className="h-6 px-2 text-xs font-mono"
+                  onClick={() => clearMutation.mutate()}
+                  disabled={clearMutation.isPending}
+                  data-testid="button-confirm-clear"
+                >
+                  {clearMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Confirm"}
+                </Button>
+                <button
+                  className="text-xs text-muted-foreground hover:text-foreground font-mono"
+                  onClick={() => setConfirmClear(false)}
+                >
+                  Cancel
+                </button>
+              </motion.div>
+            )}
+            <Link href="/">
+              <Button className="bg-primary text-primary-foreground hover:bg-primary/90 font-mono text-sm" data-testid="link-new-scan">
+                + New Scan
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {/* Summary Stats */}

@@ -6,6 +6,7 @@ export interface IStorage {
   getScans(): Promise<Scan[]>;
   getScan(id: number): Promise<Scan | undefined>;
   createScan(scan: InsertScan): Promise<Scan>;
+  deleteAllScans(): Promise<number>;
   getSystemStats(): Promise<SystemStats>;
 }
 
@@ -22,6 +23,11 @@ export class DatabaseStorage implements IStorage {
   async createScan(scan: InsertScan): Promise<Scan> {
     const [newScan] = await db.insert(scans).values(scan as any).returning();
     return newScan;
+  }
+
+  async deleteAllScans(): Promise<number> {
+    const deleted = await db.delete(scans).returning({ id: scans.id });
+    return deleted.length;
   }
 
   async getSystemStats(): Promise<SystemStats> {
