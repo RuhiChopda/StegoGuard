@@ -20,6 +20,8 @@ export default function ScanDetails() {
   const [loadingHeatmap, setLoadingHeatmap] = useState(false);
   const { toast } = useToast();
 
+  const [heatmapStats, setHeatmapStats] = useState<{ hotspotCount: number; avgSuspicion: number; top10AvgSuspicion: number; globalLsbFraction: number } | null>(null);
+
   const handleToggleHeatmap = async () => {
     if (heatmapEnabled) {
       setHeatmapEnabled(false);
@@ -35,8 +37,9 @@ export default function ScanDetails() {
       if (!res.ok) throw new Error("Heatmap generation failed");
       const data = await res.json();
       setHeatmapData(`data:image/png;base64,${data.heatmapBase64}`);
+      setHeatmapStats({ hotspotCount: data.hotspotCount, avgSuspicion: data.avgSuspicion, top10AvgSuspicion: data.top10AvgSuspicion, globalLsbFraction: data.globalLsbFraction });
       setHeatmapEnabled(true);
-      toast({ title: "Heatmap Generated", description: `${data.hotspotCount} suspicious regions detected across ${data.gridSize}x${data.gridSize} grid.` });
+      toast({ title: "LSB Heatmap Generated", description: `${data.hotspotCount} anomalous regions detected. Top 10% zone avg suspicion: ${(data.top10AvgSuspicion * 100).toFixed(0)}%.` });
     } catch (err: any) {
       toast({ title: "Heatmap Failed", description: err.message, variant: "destructive" });
     } finally {
@@ -106,23 +109,69 @@ export default function ScanDetails() {
     switch (scan.fileType) {
       case "image":
         return (
-          <div className="relative rounded-xl overflow-hidden border border-border bg-black/50 aspect-video flex items-center justify-center">
-            <img 
-              src={scan.fileUrl} 
-              alt="Analyzed file" 
-              className="max-h-full max-w-full object-contain relative z-0 w-full h-full" 
-            />
-            {heatmapEnabled && heatmapData && (
-              <img
-                src={heatmapData}
-                alt="Stego heatmap overlay"
-                className="absolute inset-0 w-full h-full object-cover z-10 mix-blend-multiply opacity-80"
+          <div className="space-y-2">
+            <div className="relative rounded-xl overflow-hidden border border-border bg-black/50 aspect-video flex items-center justify-center">
+              <img 
+                src={scan.fileUrl} 
+                alt="Analyzed file" 
+                className="max-h-full max-w-full object-contain relative z-0 w-full h-full" 
               />
-            )}
-            {heatmapEnabled && heatmapData && (
-              <div className="absolute bottom-2 right-2 z-20 bg-black/70 text-xs font-mono px-2 py-1 rounded text-red-400 border border-red-500/30">
-                LSB ANOMALY MAP
-              </div>
+              {heatmapEnabled && heatmapData && (
+                <motion.img
+                  src={heatmapData}
+                  alt="Stego heatmap overlay"
+                  className="absolute inset-0 w-full h-full object-cover z-10 opacity-75"
+                  style={{ mixBlendMode: "screen" }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 0.75 }}
+                  transition={{ duration: 0.4 }}
+                />
+              )}
+              {heatmapEnabled && heatmapData && (
+                <div className="absolute top-2 left-2 z-20 bg-black/80 text-xs font-mono px-2 py-1 rounded text-yellow-400 border border-yellow-500/30 flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-yellow-400 animate-pulse inline-block" />
+                  LSB ANOMALY MAP ACTIVE
+                </div>
+              )}
+            </div>
+
+            {heatmapEnabled && heatmapStats && (
+              <motion.div
+                className="rounded-xl border border-border bg-card p-3 space-y-2"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <div className="flex items-center justify-between text-xs font-mono text-muted-foreground mb-1">
+                  <span>HEATMAP ANALYSIS</span>
+                  <span className="text-yellow-400">{heatmapStats.hotspotCount} anomalous zones</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="bg-secondary/30 rounded p-2 text-center">
+                    <div className="text-muted-foreground mb-1">Avg Suspicion</div>
+                    <div className="font-bold font-mono text-primary">{(heatmapStats.avgSuspicion * 100).toFixed(1)}%</div>
+                  </div>
+                  <div className="bg-secondary/30 rounded p-2 text-center">
+                    <div className="text-muted-foreground mb-1">Top 10% Zone</div>
+                    <div className={cn("font-bold font-mono", heatmapStats.top10AvgSuspicion > 0.7 ? "text-destructive" : "text-yellow-400")}>
+                      {(heatmapStats.top10AvgSuspicion * 100).toFixed(1)}%
+                    </div>
+                  </div>
+                  <div className="bg-secondary/30 rounded p-2 text-center">
+                    <div className="text-muted-foreground mb-1">Global LSB</div>
+                    <div className="font-bold font-mono text-foreground">{(heatmapStats.globalLsbFraction * 100).toFixed(1)}%</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 pt-1">
+                  <span className="text-xs text-muted-foreground font-mono mr-1">LEGEND</span>
+                  <div className="flex-1 h-3 rounded overflow-hidden" style={{
+                    background: "linear-gradient(to right, #0080c8, #00c8c8, #00c800, #c8c800, #ff6600, #ff0000)"
+                  }} />
+                  <div className="flex justify-between text-xs font-mono text-muted-foreground w-full max-w-24 ml-1">
+                    <span>Clean</span>
+                    <span>Risk</span>
+                  </div>
+                </div>
+              </motion.div>
             )}
           </div>
         );
