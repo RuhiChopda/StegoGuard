@@ -4,10 +4,12 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, Bell, Database, Save, CheckCircle2, RotateCcw } from "lucide-react";
+import { Shield, Bell, Database, Save, CheckCircle2, RotateCcw, Loader2, AlertTriangle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export const SETTINGS_KEY = "stegoguard_settings";
 
@@ -41,6 +43,20 @@ export default function Settings() {
   const { toast } = useToast();
   const [settings, setSettings] = useState<StegoSettings>(loadSettings());
   const [saved, setSaved] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const clearMutation = useMutation({
+    mutationFn: () => apiRequest("DELETE", "/api/scans"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/scans"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      setConfirmClear(false);
+      toast({ title: "History Cleared", description: "All scan records have been permanently deleted." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Failed to clear", description: err.message, variant: "destructive" });
+    }
+  });
 
   const update = (key: keyof StegoSettings, value: any) => {
     setSettings(prev => ({ ...prev, [key]: value }));
@@ -222,20 +238,43 @@ export default function Settings() {
                 />
               </div>
 
-              <div className="pt-4 border-t border-border">
-                <p className="text-xs text-muted-foreground mb-3">
+              <div className="pt-4 border-t border-border space-y-3">
+                <p className="text-xs text-muted-foreground">
                   This permanently removes all scan records and uploaded files from the database.
                 </p>
-                <Button
-                  variant="destructive"
-                  className="w-full sm:w-auto font-mono text-xs"
-                  onClick={() => {
-                    toast({ title: "Not implemented", description: "Clear history feature coming soon.", variant: "destructive" });
-                  }}
-                  data-testid="button-clear-history"
-                >
-                  Clear All History
-                </Button>
+                {!confirmClear ? (
+                  <Button
+                    variant="destructive"
+                    className="w-full sm:w-auto font-mono text-xs"
+                    onClick={() => setConfirmClear(true)}
+                    data-testid="button-clear-history"
+                  >
+                    Clear All History
+                  </Button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2 bg-destructive/10 border border-destructive/30 rounded-lg p-3">
+                    <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
+                    <span className="text-xs font-mono text-destructive flex-1">This cannot be undone. Confirm deletion?</span>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="font-mono text-xs"
+                      onClick={() => clearMutation.mutate()}
+                      disabled={clearMutation.isPending}
+                      data-testid="button-confirm-clear"
+                    >
+                      {clearMutation.isPending ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" />Deleting...</> : "Yes, Delete All"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="font-mono text-xs"
+                      onClick={() => setConfirmClear(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
